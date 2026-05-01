@@ -58,3 +58,16 @@ def test_receipt_normalized_defaults_currency_from_config():
         total=Decimal("10.00"),
     )
     assert model.currency == DEFAULT_CURRENCY
+
+
+def test_manual_entry_rejects_blank_vendor():
+    with pytest.raises(ValidationError):
+        ManualEntryModel(
+            vendor="   ",
+            line_items=[LineItemModel(normalized_name="Rent", line_total=Decimal("10.00"))],
+        )
+
+
+def test_manual_entry_requires_line_items():
+    with pytest.raises(ValidationError):
+        ManualEntryModel(vendor="Landlord", line_items=[])

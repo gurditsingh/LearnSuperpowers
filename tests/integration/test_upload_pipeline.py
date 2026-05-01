@@ -15,12 +15,14 @@ def test_process_uploaded_text_routes_low_confidence_to_needs_review(sqlite_db_p
     )
 
     assert result.status == "needs_review"
-    assert result.receipt_id is None
+    assert isinstance(result.receipt_id, int)
 
     with sqlite3.connect(sqlite_db_path) as conn:
-        count = conn.execute("select count(*) from receipts").fetchone()[0]
+        conn.row_factory = sqlite3.Row
+        receipt = conn.execute("select * from receipts").fetchone()
 
-    assert count == 0
+    assert receipt["status"] == "needs_review"
+    assert receipt["error_summary"] == "Low confidence extraction"
 
 
 def test_process_uploaded_text_persists_clean_upload(sqlite_db_path):

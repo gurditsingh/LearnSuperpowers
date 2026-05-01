@@ -7,7 +7,7 @@ from pathlib import Path
 from receipt_intel.categorization import categorize_item
 from receipt_intel.parsing import parse_receipt_text
 from receipt_intel.schemas import ManualEntryModel, ReceiptNormalized
-from receipt_intel.storage import init_db, save_processed_receipt
+from receipt_intel.storage import init_db, save_processed_receipt, save_receipt
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,14 @@ def process_uploaded_text(db_path: str | Path, text: str) -> PipelineResult:
     init_db(db_path)
     receipt = parse_receipt_text(text)
     if _is_low_confidence(text, receipt.total):
-        return PipelineResult(status="needs_review", receipt_id=None)
+        receipt_id = save_receipt(
+            db_path,
+            receipt,
+            source_type="upload",
+            status="needs_review",
+            error_summary="Low confidence extraction",
+        )
+        return PipelineResult(status="needs_review", receipt_id=receipt_id)
 
     receipt_id = save_processed_receipt(db_path, receipt, source_type="upload")
     return PipelineResult(status="processed", receipt_id=receipt_id)

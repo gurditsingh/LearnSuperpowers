@@ -8,6 +8,7 @@ from receipt_intel.schemas import ReceiptNormalized
 
 
 ALLOWED_SOURCE_TYPES = {"upload", "manual"}
+ALLOWED_STATUSES = {"processed", "needs_review", "failed"}
 
 SCHEMA_STATEMENTS: tuple[str, ...] = (
     """
@@ -72,13 +73,23 @@ def _validate_source_type(source_type: str) -> str:
     return source_type
 
 
-def save_processed_receipt(
+def _validate_status(status: str) -> str:
+    if status not in ALLOWED_STATUSES:
+        raise ValueError(f"invalid status: {status}")
+    return status
+
+
+def save_receipt(
     db_path: str | Path,
     receipt: ReceiptNormalized,
     source_type: str,
+    status: str = "processed",
+    error_summary: str | None = None,
+    note: str | None = None,
 ) -> int:
     init_db(db_path)
     source_type = _validate_source_type(source_type)
+    status = _validate_status(status)
 
     with get_conn(db_path) as conn:
         cursor = conn.execute(
@@ -114,9 +125,9 @@ def save_processed_receipt(
                 _decimal_to_text(receipt.tax),
                 _decimal_to_text(receipt.total),
                 None,
-                "processed",
-                None,
-                None,
+                status,
+                error_summary,
+                note,
             ),
         )
         receipt_id = cursor.lastrowid
@@ -155,3 +166,11 @@ def save_processed_receipt(
         conn.commit()
 
     return int(receipt_id)
+
+
+def save_processed_receipt(
+    db_path: str | Path,
+    receipt: ReceiptNormalized,
+    source_type: str,
+) -> int:
+    return save_receipt(db_path, receipt, source_type=source_type, status="processed")

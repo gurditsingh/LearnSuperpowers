@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 
 from receipt_intel.config import DEFAULT_CURRENCY
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class LineItemModel(BaseModel):
@@ -27,7 +27,7 @@ class ReceiptNormalized(BaseModel):
 
 
 class ManualEntryModel(BaseModel):
-    vendor: str
+    vendor: str = Field(min_length=1)
     purchase_date: date = Field(default_factory=date.today)
     purchase_time: time = Field(
         default_factory=lambda: datetime.now().time().replace(microsecond=0)
@@ -36,8 +36,18 @@ class ManualEntryModel(BaseModel):
     line_items: list[LineItemModel]
     total: Decimal | None = None
 
+    @field_validator("vendor")
+    @classmethod
+    def validate_vendor(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("vendor must not be empty")
+        return normalized
+
     @model_validator(mode="after")
     def compute_total(self) -> "ManualEntryModel":
+        if not self.line_items:
+            raise ValueError("line_items must not be empty")
         if self.total is None:
             self.total = sum((item.line_total for item in self.line_items), Decimal("0"))
         return self
