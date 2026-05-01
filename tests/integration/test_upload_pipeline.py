@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
+from receipt_intel.analytics import monthly_category_totals
 from receipt_intel.pipeline import process_uploaded_text
 
 
@@ -42,3 +44,19 @@ def test_process_uploaded_text_persists_clean_upload(sqlite_db_path):
     assert [item["normalized_name"] for item in items] == ["Milk 2%", "Bread"]
     assert [item["raw_text"] for item in items] == ["Milk 2% 4.50", "Bread 13.00"]
     assert [item["line_total"] for item in items] == ["4.50", "13.00"]
+
+
+def test_process_uploaded_text_included_in_dashboard_month_totals(sqlite_db_path):
+    text = Path("tests/fixtures/text_pdf_sample.txt").read_text()
+
+    result = process_uploaded_text(sqlite_db_path, text)
+
+    assert result.status == "processed"
+
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    rows = monthly_category_totals(sqlite_db_path, month=month)
+
+    assert rows == [
+        {"category": "Food", "total": 4.5},
+        {"category": "Other", "total": 13.0},
+    ]

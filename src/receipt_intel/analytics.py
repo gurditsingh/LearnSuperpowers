@@ -8,8 +8,13 @@ from receipt_intel.categorization import categorize_item
 from receipt_intel.storage import get_conn, init_db
 
 
+def _normalize_month(month: str) -> str:
+    return month[:7]
+
+
 def monthly_category_totals(db_path: str | Path, month: str) -> list[dict]:
     init_db(db_path)
+    month_key = _normalize_month(month)
 
     with get_conn(db_path) as conn:
         rows = conn.execute(
@@ -24,7 +29,7 @@ def monthly_category_totals(db_path: str | Path, month: str) -> list[dict]:
               and substr(coalesce(r.purchase_date, r.uploaded_at), 1, 7) = ?
             order by r.id, ri.id
             """,
-            (month,),
+            (month_key,),
         ).fetchall()
 
     totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))

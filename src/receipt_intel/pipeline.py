@@ -37,7 +37,7 @@ def process_uploaded_text(db_path: str | Path, text: str) -> PipelineResult:
     return PipelineResult(status="processed", receipt_id=receipt_id)
 
 
-def process_manual_entry(db_path: Path, payload: dict) -> ManualResult:
+def process_manual_entry(db_path: str | Path, payload: dict) -> ManualResult:
     init_db(db_path)
     manual_entry = ManualEntryModel.model_validate(payload)
 
