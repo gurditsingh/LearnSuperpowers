@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+from receipt_intel.categorization import categorize_item
 from receipt_intel.parsing import parse_receipt_text
+from receipt_intel.schemas import ManualEntryModel, ReceiptNormalized
 from receipt_intel.storage import init_db, save_processed_receipt
 
 
@@ -12,6 +14,13 @@ from receipt_intel.storage import init_db, save_processed_receipt
 class PipelineResult:
     status: str
     receipt_id: int | None
+
+
+@dataclass(frozen=True)
+class ManualResult:
+    status: str
+    receipt_id: int | None
+    total: Decimal
 
 
 def _is_low_confidence(text: str, total: Decimal) -> bool:
@@ -26,3 +35,21 @@ def process_uploaded_text(db_path: str | Path, text: str) -> PipelineResult:
 
     receipt_id = save_processed_receipt(db_path, receipt, source_type="upload")
     return PipelineResult(status="processed", receipt_id=receipt_id)
+
+
+def process_manual_entry(db_path: Path, payload: dict) -> ManualResult:
+    init_db(db_path)
+    manual_entry = ManualEntryModel.model_validate(payload)
+
+    for item in manual_entry.line_items:
+        categorize_item(manual_entry.vendor, item.normalized_name)
+
+    receipt = ReceiptNormalized(
+        vendor_name=manual_entry.vendor,
+        purchase_date=manual_entry.purchase_date,
+        purchase_time=manual_entry.purchase_time,
+        total=manual_entry.total,
+        line_items=manual_entry.line_items,
+    )
+    receipt_id = save_processed_receipt(db_path, receipt, source_type="manual")
+    return ManualResult(status="processed", receipt_id=receipt_id, total=manual_entry.total)
