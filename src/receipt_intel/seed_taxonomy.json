@@ -1,0 +1,24 @@
+{
+  "categories": [
+    {
+      "category": "Housing",
+      "subcategories": [
+        {
+          "subcategory": "Rent",
+          "keywords": ["rent", "landlord", "lease", "monthly rent"],
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "category": "Food",
+      "subcategories": [
+        {
+          "subcategory": "Groceries",
+          "keywords": ["milk", "grocery", "groceries"],
+          "confidence": 0.85
+        }
+      ]
+    }
+  ]
+}
