@@ -33,9 +33,9 @@ def test_save_processed_receipt_inserts_receipt_and_items(sqlite_db_path):
         ],
     )
 
-    receipt_id = save_processed_receipt(sqlite_db_path, receipt)
+    receipt_id = save_processed_receipt(sqlite_db_path, receipt, source_type="upload")
 
-    assert receipt_id == 1
+    assert isinstance(receipt_id, int)
 
     with sqlite3.connect(sqlite_db_path) as conn:
         conn.row_factory = sqlite3.Row

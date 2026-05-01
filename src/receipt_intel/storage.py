@@ -48,6 +48,7 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
 
 def get_conn(db_path: str | Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
     conn.execute("pragma foreign_keys = on")
     return conn
 
@@ -63,7 +64,11 @@ def _decimal_to_text(value: object | None) -> str | None:
     return None if value is None else str(value)
 
 
-def save_processed_receipt(db_path: str | Path, receipt: ReceiptNormalized) -> int:
+def save_processed_receipt(
+    db_path: str | Path,
+    receipt: ReceiptNormalized,
+    source_type: str,
+) -> int:
     init_db(db_path)
 
     with get_conn(db_path) as conn:
@@ -88,7 +93,7 @@ def save_processed_receipt(db_path: str | Path, receipt: ReceiptNormalized) -> i
             ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                "upload",
+                source_type,
                 None,
                 None,
                 datetime.now(timezone.utc).isoformat(timespec="seconds"),
