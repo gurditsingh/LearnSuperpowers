@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date
 from pathlib import Path
 
 from receipt_intel.analytics import monthly_category_totals
@@ -53,7 +53,7 @@ def test_process_uploaded_text_included_in_dashboard_month_totals(sqlite_db_path
 
     assert result.status == "processed"
 
-    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    month = date.today().isoformat()
     rows = monthly_category_totals(sqlite_db_path, month=month)
 
     assert rows == [
