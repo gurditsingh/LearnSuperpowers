@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
-from pathlib import Path
+from importlib import resources
 from typing import Any
 
-_TAXONOMY_PATH = Path(__file__).with_name("seed_taxonomy.json")
+_TAXONOMY_RESOURCE = resources.files("receipt_intel").joinpath("seed_taxonomy.json")
 
 
 @dataclass(frozen=True)
@@ -16,7 +17,7 @@ class CategorySuggestion:
 
 
 def _load_taxonomy() -> dict[str, Any]:
-    with _TAXONOMY_PATH.open("r", encoding="utf-8") as handle:
+    with _TAXONOMY_RESOURCE.open("r", encoding="utf-8") as handle:
         return json.load(handle)
 
 
@@ -32,7 +33,8 @@ def categorize_item(vendor: str, item_name: str) -> CategorySuggestion:
         category_name = category["category"]
         for subcategory in category.get("subcategories", []):
             for keyword in subcategory.get("keywords", []):
-                if keyword.casefold() in haystack:
+                pattern = rf"\b{re.escape(keyword.casefold())}\b"
+                if re.search(pattern, haystack):
                     return CategorySuggestion(
                         category=category_name,
                         subcategory=subcategory["subcategory"],
