@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from receipt_intel.schemas import ReceiptNormalized
+
+
+SCHEMA_STATEMENTS: tuple[str, ...] = (
+    """
+    create table if not exists receipts (
+        id integer primary key autoincrement,
+        source_type text not null,
+        source_file_path text,
+        file_type text,
+        uploaded_at text not null,
+        vendor_name text not null,
+        purchase_date text,
+        purchase_time text,
+        currency text not null,
+        subtotal text,
+        tax text,
+        total text not null,
+        overall_confidence real,
+        status text not null,
+        error_summary text,
+        note text
+    )
+    """,
+    """
+    create table if not exists receipt_items (
+        id integer primary key autoincrement,
+        receipt_id integer not null references receipts(id) on delete cascade,
+        raw_text text,
+        normalized_name text not null,
+        quantity text,
+        unit_price text,
+        line_total text not null,
+        category_id integer,
+        subcategory_id integer,
+        item_confidence real,
+        category_confidence real
+    )
+    """,
+)
+
+
+def get_conn(db_path: str | Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("pragma foreign_keys = on")
+    return conn
+
+
+def init_db(db_path: str | Path) -> None:
+    with get_conn(db_path) as conn:
+        for statement in SCHEMA_STATEMENTS:
+            conn.execute(statement)
+        conn.commit()
+
+
+def _decimal_to_text(value: object | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def save_processed_receipt(db_path: str | Path, receipt: ReceiptNormalized) -> int:
+    init_db(db_path)
+
+    with get_conn(db_path) as conn:
+        cursor = conn.execute(
+            """
+            insert into receipts (
+                source_type,
+                source_file_path,
+                file_type,
+                uploaded_at,
+                vendor_name,
+                purchase_date,
+                purchase_time,
+                currency,
+                subtotal,
+                tax,
+                total,
+                overall_confidence,
+                status,
+                error_summary,
+                note
+            ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "upload",
+                None,
+                None,
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                receipt.vendor_name,
+                receipt.purchase_date.isoformat() if receipt.purchase_date else None,
+                receipt.purchase_time.isoformat(timespec="seconds") if receipt.purchase_time else None,
+                receipt.currency,
+                _decimal_to_text(receipt.subtotal),
+                _decimal_to_text(receipt.tax),
+                _decimal_to_text(receipt.total),
+                None,
+                "processed",
+                None,
+                None,
+            ),
+        )
+        receipt_id = cursor.lastrowid
+
+        conn.executemany(
+            """
+            insert into receipt_items (
+                receipt_id,
+                raw_text,
+                normalized_name,
+                quantity,
+                unit_price,
+                line_total,
+                category_id,
+                subcategory_id,
+                item_confidence,
+                category_confidence
+            ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    receipt_id,
+                    item.raw_text,
+                    item.normalized_name,
+                    _decimal_to_text(item.quantity),
+                    _decimal_to_text(item.unit_price),
+                    _decimal_to_text(item.line_total),
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                for item in receipt.line_items
+            ],
+        )
+        conn.commit()
+
+    return int(receipt_id)

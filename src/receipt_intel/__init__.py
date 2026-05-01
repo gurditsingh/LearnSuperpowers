@@ -1,3 +1,3 @@
 """Receipt intelligence package."""
 
-__all__ = ["config", "schemas"]
+__all__ = ["config", "schemas", "storage"]
