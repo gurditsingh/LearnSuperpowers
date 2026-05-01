@@ -7,6 +7,8 @@ from pathlib import Path
 from receipt_intel.schemas import ReceiptNormalized
 
 
+ALLOWED_SOURCE_TYPES = {"upload", "manual"}
+
 SCHEMA_STATEMENTS: tuple[str, ...] = (
     """
     create table if not exists receipts (
@@ -64,12 +66,19 @@ def _decimal_to_text(value: object | None) -> str | None:
     return None if value is None else str(value)
 
 
+def _validate_source_type(source_type: str) -> str:
+    if source_type not in ALLOWED_SOURCE_TYPES:
+        raise ValueError(f"invalid source_type: {source_type}")
+    return source_type
+
+
 def save_processed_receipt(
     db_path: str | Path,
     receipt: ReceiptNormalized,
     source_type: str,
 ) -> int:
     init_db(db_path)
+    source_type = _validate_source_type(source_type)
 
     with get_conn(db_path) as conn:
         cursor = conn.execute(
