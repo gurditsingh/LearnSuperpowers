@@ -5,7 +5,9 @@ from decimal import Decimal
 
 from receipt_intel.schemas import LineItemModel, ReceiptNormalized
 
-_MONEY_RE = re.compile(r"^\$?(?P<value>\d[\d,]*(?:\.\d{1,2})?)$")
+_MONEY_RE = re.compile(
+    r"^\$?(?P<value>(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$"
+)
 _SUMMARY_LABELS = {"subtotal", "tax", "total"}
 
 
@@ -44,7 +46,8 @@ def _parse_line_item(line: str) -> LineItemModel | None:
         return None
     if not name.strip():
         return None
-    if name.lower() in _SUMMARY_LABELS:
+    summary_candidate = name.strip().rstrip(":").casefold()
+    if summary_candidate in _SUMMARY_LABELS:
         return None
     return LineItemModel(raw_text=line.strip(), normalized_name=name.strip(), line_total=amount)
 

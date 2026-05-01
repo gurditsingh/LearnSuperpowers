@@ -70,3 +70,27 @@ def test_parser_handles_currency_symbol_and_commas():
     receipt = parse_receipt_text(text)
 
     assert receipt.total == Decimal("1234.56")
+
+
+def test_parser_rejects_malformed_comma_grouping_in_header_total():
+    text = (
+        "Corner Market\n"
+        "TOTAL: $12,34\n"
+    )
+
+    receipt = parse_receipt_text(text)
+
+    assert receipt.total == Decimal("0")
+
+
+def test_parser_rejects_malformed_comma_grouping_in_line_item_amount():
+    text = (
+        "Corner Market\n"
+        "Widget 1,2,3.45\n"
+        "TOTAL: 0.00\n"
+    )
+
+    receipt = parse_receipt_text(text)
+
+    assert receipt.total == Decimal("0.00")
+    assert receipt.line_items == []

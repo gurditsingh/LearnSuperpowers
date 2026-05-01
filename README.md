@@ -7,7 +7,7 @@ Local-only receipt parsing, manual entry, and monthly totals for the `receipt_in
 Install the project with dev dependencies:
 
 ```bash
-python -m pip install -e .[dev]
+python -m pip install -e '.[dev]'
 ```
 
 ## Test
