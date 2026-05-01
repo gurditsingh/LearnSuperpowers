@@ -1,7 +1,7 @@
 Corner Market
 123 Main St
 Milk 2% 4.50
-Bread 14.00
-Subtotal 17.25
+Bread 13.00
+Subtotal 17.50
 Tax 1.25
-Total 18.50
+Total 18.75

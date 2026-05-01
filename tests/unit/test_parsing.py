@@ -9,20 +9,38 @@ def test_parse_receipt_text_normalizes_sample_fixture():
     text = (
         "Corner Market\n"
         "Milk 2% 4.50\n"
-        "Bread 14.00\n"
-        "Subtotal 17.25\n"
+        "Bread 13.00\n"
+        "Subtotal 17.50\n"
         "Tax 1.25\n"
-        "Total 18.50\n"
+        "Total 18.75\n"
     )
 
     receipt = parse_receipt_text(text)
 
     assert receipt.vendor_name == "Corner Market"
-    assert receipt.subtotal == Decimal("17.25")
+    assert receipt.subtotal == Decimal("17.50")
     assert receipt.tax == Decimal("1.25")
-    assert receipt.total == Decimal("18.50")
+    assert receipt.total == Decimal("18.75")
     assert [item.normalized_name for item in receipt.line_items] == ["Milk 2%", "Bread"]
     assert [item.line_total for item in receipt.line_items] == [
         Decimal("4.50"),
-        Decimal("14.00"),
+        Decimal("13.00"),
+    ]
+
+
+def test_parse_receipt_text_keeps_items_that_start_with_summary_words():
+    text = (
+        "Corner Market\n"
+        "Taxi 2.00\n"
+        "Total Wine 8.00\n"
+        "Subtotal 10.00\n"
+        "Tax 0.75\n"
+        "Total 10.75\n"
+    )
+
+    receipt = parse_receipt_text(text)
+
+    assert [item.normalized_name for item in receipt.line_items] == [
+        "Taxi",
+        "Total Wine",
     ]

@@ -32,6 +32,13 @@ def test_process_uploaded_text_persists_clean_upload(sqlite_db_path):
     with sqlite3.connect(sqlite_db_path) as conn:
         conn.row_factory = sqlite3.Row
         receipt = conn.execute("select * from receipts").fetchone()
+        items = conn.execute("select * from receipt_items order by id").fetchall()
 
     assert receipt["source_type"] == "upload"
+    assert receipt["vendor_name"] == "Corner Market"
+    assert receipt["total"] == "18.75"
     assert receipt["status"] == "processed"
+    assert len(items) == 2
+    assert [item["normalized_name"] for item in items] == ["Milk 2%", "Bread"]
+    assert [item["raw_text"] for item in items] == ["Milk 2% 4.50", "Bread 13.00"]
+    assert [item["line_total"] for item in items] == ["4.50", "13.00"]

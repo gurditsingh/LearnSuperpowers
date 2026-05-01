@@ -6,6 +6,7 @@ from decimal import Decimal
 from receipt_intel.schemas import LineItemModel, ReceiptNormalized
 
 _MONEY_RE = re.compile(r"(?P<value>\d+(?:\.\d{1,2})?)$")
+_SUMMARY_LABELS = {"subtotal", "tax", "total"}
 
 
 def _parse_money(text: str) -> Decimal | None:
@@ -16,12 +17,14 @@ def _parse_money(text: str) -> Decimal | None:
 
 
 def _parse_header_value(lines: list[str], label: str) -> Decimal | None:
-    prefix = label.lower()
+    header_re = re.compile(
+        rf"^(?P<label>{re.escape(label)})(?:\s*[:\-]?\s*)(?P<value>\d+(?:\.\d{{1,2}})?)$",
+        re.IGNORECASE,
+    )
     for line in lines:
-        if line.lower().startswith(prefix):
-            value = _parse_money(line)
-            if value is not None:
-                return value
+        match = header_re.fullmatch(line.strip())
+        if match:
+            return Decimal(match.group("value"))
     return None
 
 
@@ -38,10 +41,9 @@ def _parse_line_item(line: str) -> LineItemModel | None:
         return None
     if not name.strip():
         return None
-    lowered = name.lower()
-    if lowered.startswith(("subtotal", "tax", "total")):
+    if name.lower() in _SUMMARY_LABELS:
         return None
-    return LineItemModel(normalized_name=name.strip(), line_total=amount)
+    return LineItemModel(raw_text=line.strip(), normalized_name=name.strip(), line_total=amount)
 
 
 def parse_receipt_text(text: str) -> ReceiptNormalized:
