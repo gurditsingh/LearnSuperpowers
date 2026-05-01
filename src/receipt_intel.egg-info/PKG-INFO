@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: receipt-intel
+Version: 0.1.0
+Summary: Local-only receipt intelligence app
+Requires-Python: >=3.12
+Requires-Dist: pydantic<2.14,>=2.13
+Requires-Dist: streamlit<2,>=1.38
+Requires-Dist: pdfplumber<0.12,>=0.11
+Requires-Dist: pillow<11,>=10.4
+Requires-Dist: pytesseract<0.4,>=0.3.10
+Provides-Extra: dev
+Requires-Dist: pytest<8.5,>=8.4; extra == "dev"

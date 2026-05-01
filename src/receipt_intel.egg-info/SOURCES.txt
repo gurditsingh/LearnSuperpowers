@@ -1,0 +1,17 @@
+README.md
+pyproject.toml
+src/receipt_intel/__init__.py
+src/receipt_intel/analytics.py
+src/receipt_intel/categorization.py
+src/receipt_intel/config.py
+src/receipt_intel/extraction.py
+src/receipt_intel/parsing.py
+src/receipt_intel/pipeline.py
+src/receipt_intel/schemas.py
+src/receipt_intel/seed_taxonomy.json
+src/receipt_intel/storage.py
+src/receipt_intel.egg-info/PKG-INFO
+src/receipt_intel.egg-info/SOURCES.txt
+src/receipt_intel.egg-info/dependency_links.txt
+src/receipt_intel.egg-info/requires.txt
+src/receipt_intel.egg-info/top_level.txt
