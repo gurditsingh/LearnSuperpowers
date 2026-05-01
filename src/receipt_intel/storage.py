@@ -12,6 +12,22 @@ ALLOWED_STATUSES = {"processed", "needs_review", "failed"}
 
 SCHEMA_STATEMENTS: tuple[str, ...] = (
     """
+    create table if not exists categories (
+        id integer primary key autoincrement,
+        name text not null unique,
+        is_seeded integer not null default 0
+    )
+    """,
+    """
+    create table if not exists subcategories (
+        id integer primary key autoincrement,
+        category_id integer not null references categories(id) on delete cascade,
+        name text not null,
+        is_seeded integer not null default 0,
+        unique(category_id, name)
+    )
+    """,
+    """
     create table if not exists receipts (
         id integer primary key autoincrement,
         source_type text not null,
@@ -79,6 +95,40 @@ def _validate_status(status: str) -> str:
     return status
 
 
+def _get_or_create_category_id(conn: sqlite3.Connection, category: str) -> int:
+    row = conn.execute(
+        "select id from categories where name = ?",
+        (category,),
+    ).fetchone()
+    if row:
+        return int(row["id"])
+
+    cursor = conn.execute(
+        "insert into categories (name, is_seeded) values (?, 0)",
+        (category,),
+    )
+    return int(cursor.lastrowid)
+
+
+def _get_or_create_subcategory_id(
+    conn: sqlite3.Connection,
+    category_id: int,
+    subcategory: str,
+) -> int:
+    row = conn.execute(
+        "select id from subcategories where category_id = ? and name = ?",
+        (category_id, subcategory),
+    ).fetchone()
+    if row:
+        return int(row["id"])
+
+    cursor = conn.execute(
+        "insert into subcategories (category_id, name, is_seeded) values (?, ?, 0)",
+        (category_id, subcategory),
+    )
+    return int(cursor.lastrowid)
+
+
 def save_receipt(
     db_path: str | Path,
     receipt: ReceiptNormalized,
@@ -86,6 +136,7 @@ def save_receipt(
     status: str = "processed",
     error_summary: str | None = None,
     note: str | None = None,
+    item_categories: list[tuple[str, str, float | None]] | None = None,
 ) -> int:
     init_db(db_path)
     source_type = _validate_source_type(source_type)
@@ -132,6 +183,36 @@ def save_receipt(
         )
         receipt_id = cursor.lastrowid
 
+        rows: list[tuple[object, ...]] = []
+        for index, item in enumerate(receipt.line_items):
+            category_id: int | None = None
+            subcategory_id: int | None = None
+            category_confidence: float | None = None
+            if item_categories and index < len(item_categories):
+                category_name, subcategory_name, confidence = item_categories[index]
+                category_id = _get_or_create_category_id(conn, category_name)
+                subcategory_id = _get_or_create_subcategory_id(
+                    conn,
+                    category_id,
+                    subcategory_name,
+                )
+                category_confidence = confidence
+
+            rows.append(
+                (
+                    receipt_id,
+                    item.raw_text,
+                    item.normalized_name,
+                    _decimal_to_text(item.quantity),
+                    _decimal_to_text(item.unit_price),
+                    _decimal_to_text(item.line_total),
+                    category_id,
+                    subcategory_id,
+                    None,
+                    category_confidence,
+                )
+            )
+
         conn.executemany(
             """
             insert into receipt_items (
@@ -147,21 +228,7 @@ def save_receipt(
                 category_confidence
             ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            [
-                (
-                    receipt_id,
-                    item.raw_text,
-                    item.normalized_name,
-                    _decimal_to_text(item.quantity),
-                    _decimal_to_text(item.unit_price),
-                    _decimal_to_text(item.line_total),
-                    None,
-                    None,
-                    None,
-                    None,
-                )
-                for item in receipt.line_items
-            ],
+            rows,
         )
         conn.commit()
 
@@ -172,5 +239,12 @@ def save_processed_receipt(
     db_path: str | Path,
     receipt: ReceiptNormalized,
     source_type: str,
+    item_categories: list[tuple[str, str, float | None]] | None = None,
 ) -> int:
-    return save_receipt(db_path, receipt, source_type=source_type, status="processed")
+    return save_receipt(
+        db_path,
+        receipt,
+        source_type=source_type,
+        status="processed",
+        item_categories=item_categories,
+    )
