@@ -3,9 +3,16 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+import tempfile
 
-from receipt_intel.analytics import monthly_category_totals
-from receipt_intel.pipeline import process_manual_entry, process_uploaded_text
+from receipt_intel.analytics import (
+    monthly_category_totals,
+    monthly_item_totals,
+    monthly_status_counts,
+    monthly_subcategory_totals,
+    monthly_vendor_totals,
+)
+from receipt_intel.pipeline import process_manual_entry, process_uploaded_file, process_uploaded_text
 
 try:
     import streamlit as st
@@ -50,30 +57,34 @@ def _parse_manual_items(raw_text: str) -> list[dict]:
     return items
 
 
-def _load_uploaded_text(uploaded_file) -> str:
-    if uploaded_file is None:
-        return ""
-    return uploaded_file.getvalue().decode("utf-8", errors="ignore")
-
-
 def _render_upload_mode(db_path: Path) -> None:
     st.subheader("Upload Receipt")
     uploaded_file = st.file_uploader(
-        "Upload a text receipt export",
-        type=["txt"],
+        "Upload receipt file",
+        type=["txt", "pdf", "png", "jpg", "jpeg"],
     )
     pasted_text = st.text_area("Or paste receipt text", height=220)
 
     if st.button("Process upload", type="primary"):
-        text = pasted_text.strip() or _load_uploaded_text(uploaded_file).strip()
-        if not text:
+        text = pasted_text.strip()
+        if text:
+            result = process_uploaded_text(db_path, text)
+        elif uploaded_file is not None:
+            suffix = Path(uploaded_file.name).suffix or ".txt"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                tmp.write(uploaded_file.getvalue())
+                tmp_path = Path(tmp.name)
+            result = process_uploaded_file(db_path, tmp_path)
+            tmp_path.unlink(missing_ok=True)
+        else:
             st.error("Provide receipt text by upload or paste.")
             return
 
-        result = process_uploaded_text(db_path, text)
         st.write({"status": result.status, "receipt_id": result.receipt_id})
         if result.status == "processed":
             st.success("Receipt processed.")
+        elif result.status == "failed":
+            st.error("Receipt processing failed.")
         else:
             st.warning("Receipt needs review.")
 
@@ -108,13 +119,29 @@ def _render_manual_mode(db_path: Path) -> None:
 def _render_dashboard_mode(db_path: Path) -> None:
     st.subheader("Dashboard")
     month = st.date_input("Month", value=date.today().replace(day=1))
-    rows = monthly_category_totals(db_path, month=month.strftime("%Y-%m"))
-    total = sum((row["total"] for row in rows), 0.0)
+    month_key = month.strftime("%Y-%m")
+    category_rows = monthly_category_totals(db_path, month=month_key)
+    subcategory_rows = monthly_subcategory_totals(db_path, month=month_key)
+    vendor_rows = monthly_vendor_totals(db_path, month=month_key)
+    item_rows = monthly_item_totals(db_path, month=month_key)
+    status_rows = monthly_status_counts(db_path, month=month_key)
+    total = sum((row["total"] for row in category_rows), 0.0)
 
     st.metric("Monthly total", f"{total:.2f}")
-    if rows:
-        st.table(rows)
-        st.bar_chart({row["category"]: row["total"] for row in rows})
+    if status_rows:
+        st.write("Status Counts")
+        st.table(status_rows)
+
+    if category_rows:
+        st.write("By Category")
+        st.table(category_rows)
+        st.bar_chart({row["category"]: row["total"] for row in category_rows})
+        st.write("By Subcategory")
+        st.table(subcategory_rows)
+        st.write("By Vendor")
+        st.table(vendor_rows)
+        st.write("By Item")
+        st.table(item_rows)
     else:
         st.info("No processed receipts for this month.")
 

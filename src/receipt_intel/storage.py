@@ -136,6 +136,8 @@ def save_receipt(
     status: str = "processed",
     error_summary: str | None = None,
     note: str | None = None,
+    source_file_path: str | None = None,
+    file_type: str | None = None,
     item_categories: list[tuple[str, str, float | None]] | None = None,
 ) -> int:
     init_db(db_path)
@@ -165,8 +167,8 @@ def save_receipt(
             """,
             (
                 source_type,
-                None,
-                None,
+                source_file_path,
+                file_type,
                 datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 receipt.vendor_name,
                 receipt.purchase_date.isoformat() if receipt.purchase_date else None,
@@ -239,6 +241,8 @@ def save_processed_receipt(
     db_path: str | Path,
     receipt: ReceiptNormalized,
     source_type: str,
+    source_file_path: str | None = None,
+    file_type: str | None = None,
     item_categories: list[tuple[str, str, float | None]] | None = None,
 ) -> int:
     return save_receipt(
@@ -246,5 +250,7 @@ def save_processed_receipt(
         receipt,
         source_type=source_type,
         status="processed",
+        source_file_path=source_file_path,
+        file_type=file_type,
         item_categories=item_categories,
     )
