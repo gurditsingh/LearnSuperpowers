@@ -44,3 +44,18 @@ def test_parse_receipt_text_keeps_items_that_start_with_summary_words():
         "Taxi",
         "Total Wine",
     ]
+
+
+def test_parse_receipt_text_ignores_vendor_header_even_with_trailing_number():
+    text = (
+        "Corner Market 123\n"
+        "Milk 2% 4.50\n"
+        "Subtotal 4.50\n"
+        "Tax 0.00\n"
+        "Total 4.50\n"
+    )
+
+    receipt = parse_receipt_text(text)
+
+    assert receipt.vendor_name == "Corner Market 123"
+    assert [item.normalized_name for item in receipt.line_items] == ["Milk 2%"]

@@ -54,7 +54,13 @@ def parse_receipt_text(text: str) -> ReceiptNormalized:
     tax = _parse_header_value(lines, "tax")
     total = _parse_header_value(lines, "total")
 
-    line_items = [item for line in lines for item in [_parse_line_item(line)] if item]
+    line_items = [
+        item
+        for index, line in enumerate(lines)
+        if index != 0
+        for item in [_parse_line_item(line)]
+        if item
+    ]
 
     if total is None:
         total = sum((item.line_total for item in line_items), Decimal("0"))
