@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 
+from receipt_intel.categorization import categorize_item
 from receipt_intel.storage import get_conn, init_db
 
 
@@ -12,16 +15,27 @@ def monthly_category_totals(db_path: str | Path, month: str) -> list[dict]:
         rows = conn.execute(
             """
             select
-                ri.category_id as category_id,
-                printf('%.2f', sum(cast(ri.line_total as real))) as total
+                r.vendor_name as vendor_name,
+                coalesce(ri.normalized_name, ri.raw_text, '') as item_name,
+                ri.line_total as line_total
             from receipts as r
             join receipt_items as ri on ri.receipt_id = r.id
             where r.status = 'processed'
               and substr(coalesce(r.purchase_date, r.uploaded_at), 1, 7) = ?
-            group by ri.category_id
-            order by ri.category_id
+            order by r.id, ri.id
             """,
             (month,),
         ).fetchall()
 
-    return [dict(row) for row in rows]
+    totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+    for row in rows:
+        category = categorize_item(
+            vendor=row["vendor_name"],
+            item_name=row["item_name"],
+        ).category
+        totals[category] += Decimal(str(row["line_total"]))
+
+    return [
+        {"category": category, "total": float(total)}
+        for category, total in sorted(totals.items())
+    ]
