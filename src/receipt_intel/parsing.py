@@ -5,26 +5,30 @@ from decimal import Decimal
 
 from receipt_intel.schemas import LineItemModel, ReceiptNormalized
 
-_MONEY_RE = re.compile(r"(?P<value>\d+(?:\.\d{1,2})?)$")
+_MONEY_RE = re.compile(r"^\$?(?P<value>\d[\d,]*(?:\.\d{1,2})?)$")
 _SUMMARY_LABELS = {"subtotal", "tax", "total"}
 
 
 def _parse_money(text: str) -> Decimal | None:
-    match = _MONEY_RE.search(text.strip())
+    match = _MONEY_RE.fullmatch(text.strip())
     if not match:
         return None
-    return Decimal(match.group("value"))
+    return Decimal(match.group("value").replace(",", ""))
 
 
 def _parse_header_value(lines: list[str], label: str) -> Decimal | None:
-    header_re = re.compile(
-        rf"^(?P<label>{re.escape(label)})(?:\s*[:\-]?\s*)(?P<value>\d+(?:\.\d{{1,2}})?)$",
-        re.IGNORECASE,
-    )
     for line in lines:
-        match = header_re.fullmatch(line.strip())
-        if match:
-            return Decimal(match.group("value"))
+        stripped = line.strip()
+        if not stripped.lower().startswith(label.lower()):
+            continue
+
+        remainder = stripped[len(label) :].lstrip()
+        if remainder[:1] in {":", "-"}:
+            remainder = remainder[1:].lstrip()
+
+        value = _parse_money(remainder)
+        if value is not None:
+            return value
     return None
 
 
@@ -35,9 +39,8 @@ def _parse_line_item(line: str) -> LineItemModel | None:
     if len(parts) != 2:
         return None
     name, amount_text = parts
-    try:
-        amount = Decimal(amount_text)
-    except Exception:
+    amount = _parse_money(amount_text)
+    if amount is None:
         return None
     if not name.strip():
         return None

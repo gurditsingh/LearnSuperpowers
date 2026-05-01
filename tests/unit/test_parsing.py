@@ -59,3 +59,14 @@ def test_parse_receipt_text_ignores_vendor_header_even_with_trailing_number():
 
     assert receipt.vendor_name == "Corner Market 123"
     assert [item.normalized_name for item in receipt.line_items] == ["Milk 2%"]
+
+
+def test_parser_handles_currency_symbol_and_commas():
+    text = (
+        "Corner Market\n"
+        "TOTAL: $1,234.56\n"
+    )
+
+    receipt = parse_receipt_text(text)
+
+    assert receipt.total == Decimal("1234.56")
