@@ -1,3 +1,12 @@
+"""Schema tests for Task 1.
+
+Step 2 verification note:
+Run `.venv/bin/pytest tests/unit/test_schemas.py -v` in a clean worktree before
+installing project dependencies. The initial red-state failure is a collection
+error at `from pydantic import ValidationError` with:
+`ModuleNotFoundError: No module named 'pydantic'`.
+"""
+
 from datetime import date, time
 from decimal import Decimal
 

@@ -2,20 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 from decimal import Decimal
-from enum import Enum
-
 from pydantic import BaseModel, Field, model_validator
-
-
-class ReceiptStatus(str, Enum):
-    PROCESSED = "processed"
-    NEEDS_REVIEW = "needs_review"
-    FAILED = "failed"
-
-
-class SourceType(str, Enum):
-    UPLOAD = "upload"
-    MANUAL = "manual"
 
 
 class LineItemModel(BaseModel):
