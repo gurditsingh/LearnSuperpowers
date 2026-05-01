@@ -1,2 +1,2 @@
-pydantic>=2,<3
-pytest>=8,<9
+pydantic>=2.13,<2.14
+pytest>=8.4,<8.5

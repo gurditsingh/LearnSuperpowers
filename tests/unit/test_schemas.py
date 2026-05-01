@@ -18,6 +18,7 @@ from receipt_intel.schemas import (
     ManualEntryModel,
     ReceiptNormalized,
 )
+from receipt_intel.config import DEFAULT_CURRENCY
 
 
 def test_manual_entry_defaults_date_time_and_total():
@@ -33,6 +34,27 @@ def test_manual_entry_defaults_date_time_and_total():
     assert model.total == Decimal("1250.00")
 
 
+def test_manual_entry_preserves_explicit_total():
+    model = ManualEntryModel(
+        vendor="Landlord",
+        line_items=[
+            LineItemModel(normalized_name="Rent", line_total=Decimal("1200.00")),
+            LineItemModel(normalized_name="Parking", line_total=Decimal("50.00")),
+        ],
+        total=Decimal("1300.00"),
+    )
+    assert model.total == Decimal("1300.00")
+
+
 def test_receipt_normalized_requires_total():
     with pytest.raises(ValidationError):
         ReceiptNormalized(vendor_name="Store", line_items=[])
+
+
+def test_receipt_normalized_defaults_currency_from_config():
+    model = ReceiptNormalized(
+        vendor_name="Store",
+        line_items=[LineItemModel(normalized_name="Item", line_total=Decimal("10.00"))],
+        total=Decimal("10.00"),
+    )
+    assert model.currency == DEFAULT_CURRENCY

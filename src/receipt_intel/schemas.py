@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 from decimal import Decimal
+
+from receipt_intel.config import DEFAULT_CURRENCY
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -17,7 +19,7 @@ class ReceiptNormalized(BaseModel):
     vendor_name: str
     purchase_date: date | None = None
     purchase_time: time | None = None
-    currency: str = "USD"
+    currency: str = DEFAULT_CURRENCY
     subtotal: Decimal | None = None
     tax: Decimal | None = None
     total: Decimal
