@@ -59,8 +59,8 @@ def _load_uploaded_text(uploaded_file) -> str:
 def _render_upload_mode(db_path: Path) -> None:
     st.subheader("Upload Receipt")
     uploaded_file = st.file_uploader(
-        "Upload a text receipt or PDF text export",
-        type=["txt", "pdf", "md"],
+        "Upload a text receipt export",
+        type=["txt"],
     )
     pasted_text = st.text_area("Or paste receipt text", height=220)
 
@@ -87,8 +87,6 @@ def _render_manual_mode(db_path: Path) -> None:
         height=220,
         placeholder="Rent, 1200.00\nParking, 50.00",
     )
-    note = st.text_input("Note", value="")
-
     if st.button("Save manual entry", type="primary"):
         try:
             if not vendor.strip():
@@ -97,7 +95,6 @@ def _render_manual_mode(db_path: Path) -> None:
             payload = {
                 "vendor": vendor.strip(),
                 "purchase_date": purchase_date,
-                "note": note.strip() or None,
                 "line_items": line_items,
             }
             result = process_manual_entry(db_path, payload)

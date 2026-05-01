@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
-from datetime import datetime, timezone
 
 from receipt_intel.analytics import monthly_category_totals
 from receipt_intel.pipeline import process_manual_entry
@@ -35,7 +35,7 @@ def test_process_manual_entry_included_in_dashboard_month_totals(sqlite_db_path)
 
     assert result.status == "processed"
 
-    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    month = date.today().strftime("%Y-%m")
     rows = monthly_category_totals(sqlite_db_path, month=month)
 
     assert rows == [{"category": "Housing", "total": 1250.0}]
